@@ -8,6 +8,119 @@ An AI-powered Agile project management platform that helps software teams transf
 > **Project Type:** B.Tech Major Project  
 > **Status:** In Development
 
+
+---
+Here is the complete **End-to-End User Journey & Screen Navigation Flow**—from visiting the public landing page, through authentication and onboarding, all the way into the dashboard, Agile workflows, and AI-powered modules.
+
+---
+
+## End-to-End Application User Flow Diagram
+
+```mermaid
+flowchart TD
+    %% Styling
+    classDef public fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#f8fafc
+    classDef auth fill:#312e81,stroke:#818cf8,stroke-width:2px,color:#f8fafc
+    classDef core fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+    classDef ai fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#f8fafc
+    classDef hitl fill:#78350f,stroke:#fbbf24,stroke-width:2px,color:#f8fafc
+
+    %% 1. Public Entry
+    Start(["Visitor Opens App"]) --> Landing["Landing Page (/)\nHero, Product Tour, AI Capabilities, CTA"]
+    Landing -->|"Click Get Started"| SignUp["Sign Up Page (/register)\nName, Email, Password, Role"]
+    Landing -->|"Click Sign In"| Login["Login Page (/login)\nEmail & Password"]
+
+    SignUp -->|"POST /api/auth/register\n(Validation via Zod)"| AuthCheck{"JWT Issued\n& Valid?"}
+    Login -->|"POST /api/auth/login"| AuthCheck
+
+    AuthCheck -->|"Invalid Credentials / Error"| Login
+    AuthCheck -->|"Success (JWT Stored)"| HasProjects{"Has Existing\nProjects?"}
+
+    %% 2. Onboarding / Workspace
+    HasProjects -->|"No (First-Time User)"| CreateFirst["Create First Project Wizard\nProject Name, Key, Description, Methodology"]
+    HasProjects -->|"Yes"| GlobalDash["Main Dashboard (/dashboard)\nMy Projects, Active Sprints, Pending AI Drafts,\nKPIs & Recharts Summary"]
+
+    CreateFirst -->|"Optional Step"| InviteTeam["Invite Team Members\nAssign Roles (PM, Tech Lead, Developer)"]
+    InviteTeam -->|"Optional Step"| UploadInitDoc["Upload PRD / Spec Docs\n(Indexed into pgvector for AI RAG)"]
+    UploadInitDoc --> GlobalDash
+    CreateFirst -->|"Skip Optional Steps"| GlobalDash
+
+    %% 3. Project Workspace Hub
+    GlobalDash -->|"Select or Create Project"| ProjOverview["Project Overview (/projects/:id)\nProgress, Velocity & Burndown Charts,\nRecent Activity, AI Risk Alerts"]
+
+    %% Navigation Sidebar inside Project
+    ProjOverview --> Backlog["Backlog & Epics (/projects/:id/backlog)\nEpics, User Stories, Story Points, Tasks"]
+    ProjOverview --> Sprints["Sprint Management (/projects/:id/sprints)\nPlan Sprints, Set Capacity, Start/Close Sprint"]
+    ProjOverview --> Kanban["Kanban Board (/projects/:id/board)\nTo Do -> In Progress -> In Review -> Done"]
+    ProjOverview --> Analytics["Analytics & Risk (/projects/:id/analytics)\nBurndown, Velocity, Workload, Risk Radar"]
+    ProjOverview --> DocsQA["Project Docs & AI Q&A (/projects/:id/docs)\nUpload PDF/MD/TXT, Ask Questions with Citations"]
+    ProjOverview --> Retro["Sprint Retrospectives (/projects/:id/retro)\nWent Well, Bottlenecks, Action Items"]
+    ProjOverview --> Settings["Project & Team Settings (/projects/:id/settings)\nMembers, Roles, Project Config"]
+
+    %% 4. AI Copilot Triggers & Human-in-the-Loop
+    Backlog -->|"Click AI Generate\nStories / Tasks / AC"| AIAgent["Python FastAPI + LangGraph\nGenerates Structured Draft"]
+    Sprints -->|"Click AI Recommend\nSprint Plan"| AIAgent
+    Analytics -->|"Click Run AI\nRisk Analysis"| AIAgent
+    Retro -->|"Click Generate AI\nRetrospective"| AIAgent
+
+    AIAgent --> DraftReview{"Human-in-the-Loop\nAI Draft Review Drawer\n(Edit / Approve / Reject)"}
+    DraftReview -->|"Approve (with optional edits)"| CommitDB["ASP.NET Core Commits\nto PostgreSQL & Updates UI"]
+    DraftReview -->|"Reject / Discard"| NoChange["Draft Marked Rejected\n(Zero Board Mutation)"]
+
+    CommitDB --> Backlog
+    CommitDB --> Sprints
+    CommitDB --> Analytics
+    CommitDB --> Retro
+
+    %% 5. Execution Cycle Loop
+    Backlog -->|"Assign Stories to Sprint"| Sprints
+    Sprints -->|"Start Sprint"| Kanban
+    Kanban -->|"Complete Sprint"| Retro
+    Retro -->|"Convert Action Items to Tasks"| Backlog
+
+    %% Profile & Logout
+    GlobalDash --> Profile["User Profile & Account (/profile)\nUpdate Info, Change Password, Sign Out"]
+    Profile -->|"Sign Out (Clear Token)"| Landing
+
+    class Landing public
+    class SignUp,Login,AuthCheck,Profile auth
+    class GlobalDash,CreateFirst,InviteTeam,ProjOverview,Backlog,Sprints,Kanban,Analytics,Settings,NoChange,CommitDB core
+    class UploadInitDoc,DocsQA,Retro,AIAgent ai
+    class DraftReview hitl
+```
+
+---
+
+## Screen-by-Screen Route & Flow Breakdown
+
+| Stage | Route | Primary Purpose & Key Actions |
+| :--- | :--- | :--- |
+| **1. Landing Website** | `/` | Public marketing entry point: value proposition, feature showcase (Agile + Agentic AI), workflow preview, and **Sign In / Get Started** CTAs. |
+| **2. Authentication** | `/register`, `/login` | Form validation with **React Hook Form + Zod**. Authenticates against ASP.NET Core JWT endpoints and redirects to onboarding or dashboard. |
+| **3. First-Time Onboarding** | `/onboarding` *(or modal)* | Guides new users to create their first project, optionally invite team members, and upload initial PRDs/specs for RAG indexing. |
+| **4. Main Dashboard** | `/dashboard` | Central command center showing all accessible projects, assigned tasks, active sprints, high-level **Recharts** metrics, and **Pending AI Drafts** awaiting review. |
+| **5. Project Overview** | `/projects/:id` | Project-level summary: sprint progress, burn-down/velocity snapshot, team workload, and AI-flagged project risks. |
+| **6. Backlog & AI Studio** | `/projects/:id/backlog` | Manage Epics, User Stories, Acceptance Criteria, and Subtasks manually—or trigger **AI Story & Task Generation** into the Draft Review panel. |
+| **7. Sprint Planning** | `/projects/:id/sprints` | Create sprints, set dates & team capacity, or invoke the **AI Sprint Planner** to suggest balanced backlog scope before starting the sprint. |
+| **8. Kanban Board** | `/projects/:id/board` | Interactive sprint execution board (*To Do / In Progress / In Review / Done*) with task detail drawers, status updates, and blocker flags. |
+| **9. Docs & RAG Q&A** | `/projects/:id/docs` | Upload project specifications (embedded via FastAPI into `pgvector`) and chat with an AI assistant that answers with grounded document citations. |
+| **10. Analytics & Risks** | `/projects/:id/analytics` | Deep **Recharts** visualizations (Velocity, Burndown, Task Distribution) plus on-demand **AI Risk Analysis** with draft mitigation recommendations. |
+| **11. Retrospectives** | `/projects/:id/retro` | Triggered at sprint close: generates an **AI Retrospective Draft** from completed vs. missed stories and bottlenecks; approved action items flow back to the backlog. |
+| **12. Settings & Profile** | `/projects/:id/settings`, `/profile` | Manage team members, RBAC permissions, project metadata, personal user settings, and logout. |
+
+---
+
+### Continuous Agile + AI Feedback Loop
+Notice the closed loop at the bottom of the flow:
+1. **Plan** (*Backlog & AI Story/Task Drafts* $\rightarrow$ *Human Approval*)
+2. **Commit** (*Sprint Planning & AI Capacity Recommendation* $\rightarrow$ *Human Approval*)
+3. **Execute** (*Kanban Board & RAG Docs Q&A*)
+4. **Analyze & Adapt** (*Recharts Analytics + AI Risk Radar* $\rightarrow$ *Sprint Close & AI Retrospective* $\rightarrow$ *Action Items fed back into Backlog*)
+
+Let me know if you want to start **Milestone 1** (e.g., repository inspection/scaffolding, database schema design, or project initialization), and tell me which component or milestone to focus on first.
+---
+
+
 ---
 
 ## 📌 Table of Contents
