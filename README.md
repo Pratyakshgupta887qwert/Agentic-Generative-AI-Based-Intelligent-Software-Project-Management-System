@@ -303,24 +303,198 @@ This architecture is a design target and may evolve during implementation.
 
 ---
 
-## 🛠️ Technology Stack
+Here is the complete **Flow Architecture** for the **AI Product & Agile Development Manager** (*Agentic Generative AI-Based Intelligent Software Project Management System*), aligned strictly with your architecture rules, technology stack, and human-in-the-loop safety requirements.
 
-| Layer | Technology | Purpose |
-|---|---|---|
-| Frontend | React | User interface |
-| Language | TypeScript | Type-safe frontend development |
-| Styling | Tailwind CSS | Responsive interface design |
-| Backend | ASP.NET Core Web API | Business logic and application APIs |
-| AI service | Python + FastAPI | LLM integration, RAG and agent workflows |
-| Language model | Selected LLM provider | Text understanding and generation |
-| Embeddings | Selected embedding model | Semantic document retrieval |
-| Database | PostgreSQL | Persistent application data |
-| Vector search | pgvector | Embedding storage and similarity search |
-| Authentication | JWT / OAuth | Identity and access control |
-| Version control | Git + GitHub | Source control and collaboration |
-| Deployment | Vercel + Render or equivalent | Application hosting |
+---
 
-Specific libraries and model providers will be selected during implementation.
+## 1. High-Level System & Data Flow Architecture
+
+This diagram illustrates the strict boundary between the **ASP.NET Core main backend** (business logic, auth, persistence) and the **Python FastAPI AI service** (orchestration, RAG, LLM execution).
+
+```mermaid
+flowchart TB
+    %% Styling
+    classDef frontend fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+    classDef dotnet fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#f8fafc
+    classDef python fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#f8fafc
+    classDef db fill:#3f2e18,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
+    classDef ext fill:#3b0764,stroke:#c084fc,stroke-width:2px,color:#f8fafc
+
+    subgraph Client["Presentation Layer (React + TypeScript + Vite)"]
+        UI["shadcn/ui + Tailwind + Lucide Icons"]
+        State["TanStack Query (Server State) + React Router"]
+        Forms["React Hook Form + Zod Validation"]
+        Charts["Recharts (Velocity, Burndown, Risk Analytics)"]
+        DraftReview["AI Draft Review UI (Edit / Approve / Reject)"]
+    end
+
+    subgraph Backend["Main Application Backend (ASP.NET Core Web API)"]
+        Gateway["API Controllers + JWT Auth + RBAC"]
+        CoreServices["Application Services & DTO Mapping"]
+        Validation["Fluent/DataAnnotation Validation & Error Middleware"]
+        EF["Entity Framework Core (Migrations & Repositories)"]
+        AIBridge["Typed HttpClient (AI Service Bridge + Draft Staging)"]
+    end
+
+    subgraph Data["Data & Vector Persistence (PostgreSQL)"]
+        RelDB[("PostgreSQL Relational Schema\n(Users, Projects, Epics, Stories,\nTasks, Sprints, Kanban, AI Drafts)")]
+        VecDB[("pgvector Extension\n(Document Chunks & Embeddings)")]
+    end
+
+    subgraph AIService["AI Microservice (Python + FastAPI + Pydantic)"]
+        FastAPI["FastAPI Endpoints + Request/Response Schemas"]
+        LangGraph["LangGraph Agent Orchestrator\n(Planner, Story Writer, Risk Analyst, Retro Agent)"]
+        RAG["LangChain RAG Pipeline\n(Chunking, Retriever, Context Builder)"]
+        Embedder["Embedding Model Client"]
+    end
+
+    subgraph External["External AI Provider"]
+        LLM["LLM Provider API\n(Structured JSON / Tool Calling)"]
+    end
+
+    %% Connections
+    Client <-->|"HTTPS / JSON + JWT Bearer"| Gateway
+    Gateway --> Validation --> CoreServices
+    CoreServices <-->|"Business Entities"| EF <--> RelDB
+    CoreServices <-->|"AI Requests & Drafts"| AIBridge
+    AIBridge <-->|"Internal HTTP/JSON + Service Key"| FastAPI
+
+    FastAPI --> LangGraph
+    FastAPI --> RAG
+    RAG <-->|"Vector Similarity Search"| VecDB
+    RAG --> Embedder
+    LangGraph <-->|"Retrieved Project Context"| RAG
+    LangGraph <-->|"Prompts + Structured Output"| LLM
+    Embedder <-->|"Vector Generation"| LLM
+
+    class UI,State,Forms,Charts,DraftReview frontend
+    class Gateway,CoreServices,Validation,EF,AIBridge dotnet
+    class FastAPI,LangGraph,RAG,Embedder python
+    class RelDB,VecDB db
+    class LLM ext
+```
+
+---
+
+## 2. Core Functional Flow Diagram (Agile + RAG + Human-in-the-Loop AI)
+
+The application operates across **three primary runtime flows**. Notice that **the React client never calls the Python AI service directly**, and **the AI service never mutates Agile production tables directly**.
+
+```mermaid
+flowchart LR
+    User(["Product Manager / Developer"])
+
+    %% Flow 1: Core Agile
+    subgraph F1["Flow 1: Core Agile & Kanban Operations"]
+        A1["Create/Update Project, Epic,\nStory, Task, Sprint"] --> A2["ASP.NET Core Controller\n(JWT + Role Check)"]
+        A2 --> A3["Service Layer + EF Core"]
+        A3 --> A4[("PostgreSQL\nAgile Tables")]
+    end
+
+    %% Flow 2: RAG Ingestion
+    subgraph F2["Flow 2: Project Document Ingestion (RAG)"]
+        B1["Upload PRD / Architecture / Spec"] --> B2["ASP.NET Core\nValidates & Stores Metadata"]
+        B2 --> B3["FastAPI /ingest Endpoint"]
+        B3 --> B4["LangChain Text Splitter\n+ Embedding Model"]
+        B4 --> B5[("PostgreSQL + pgvector\n(Scoped by ProjectId)")]
+    end
+
+    %% Flow 3: Agentic AI + HITL
+    subgraph F3["Flow 3: Agentic AI Generation (Human-in-the-Loop)"]
+        C1["Request AI Action\n(Stories, Tasks, Sprint Plan,\nRisk Analysis, Q&A, Retro)"] --> C2["ASP.NET Core AIBridge\nAssembles Project Context"]
+        C2 --> C3["FastAPI + LangGraph\nMulti-Step Agent Workflow"]
+        C3 <-->|"Semantic Retrieval"| B5
+        C3 -->|"Structured Draft JSON"| C4["ASP.NET Core Saves\nas Pending AI Draft"]
+        C4 --> C5["React Draft Review Modal\n(User Reviews / Edits)"]
+        C5 -->|"Reject"| C6["Mark Draft Rejected\n(No Board Changes)"]
+        C5 -->|"Approve"| C7["Commit to Agile Tables\nvia EF Core Transaction"]
+        C7 --> A4
+    end
+
+    User --> A1
+    User --> B1
+    User --> C1
+```
+
+---
+
+## 3. Runtime Sequence Flow: AI Planning with Human Approval
+
+This sequence shows how an AI feature (e.g., *Generate User Stories & Task Breakdowns* or *Sprint Recommendation*) preserves strict data consistency and human control:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User (React + TanStack Query)
+    participant API as ASP.NET Core Web API
+    participant DB as PostgreSQL (EF Core)
+    participant AI as Python FastAPI + LangGraph
+    participant VEC as pgvector (RAG Store)
+    participant LLM as External LLM Provider
+
+    U->>API: POST /api/projects/{id}/ai/generate-stories (JWT + Prompt/Epic)
+    API->>API: Validate JWT, Project Access & Request DTO
+    API->>DB: Fetch Project, Existing Epics & Sprint Velocity
+    API->>AI: POST /ai/v1/agents/backlog-planner (Project Context + Goal)
+    
+    AI->>VEC: Query top-k document chunks (filtered by project_id)
+    VEC-->>AI: Relevant PRD / Requirement snippets
+    
+    Note over AI,LLM: LangGraph Agent Nodes:<br/>1. Analyze Context -> 2. Draft Stories & AC<br/>-> 3. Validate Schema (Pydantic) -> 4. Estimate Tasks
+    AI->>LLM: Execute structured agent steps
+    LLM-->>AI: Strict JSON output (Stories, Acceptance Criteria, Tasks)
+    
+    AI-->>API: Return AIRecommendationResponse (Draft Payload)
+    API->>DB: Save to AiSuggestions table (Status = PendingReview)
+    API-->>U: 200 OK (Draft Suggestions + Source Citations)
+
+    Note over U: User reviews, edits fields,<br/>or unchecks unwanted items in UI
+
+    alt User Approves Draft
+        U->>API: POST /api/ai-suggestions/{draftId}/approve (Edited Payload)
+        API->>DB: Begin Transaction -> Insert Epics/Stories/Tasks + Mark Draft Approved
+        DB-->>API: Committed
+        API-->>U: 200 OK -> TanStack Query invalidates Backlog & Board caches
+    else User Rejects Draft
+        U->>API: POST /api/ai-suggestions/{draftId}/reject
+        API->>DB: Mark Draft Rejected (Zero changes to Agile backlog)
+        API-->>U: 200 OK
+    end
+```
+
+---
+
+## 4. LangGraph Agent Orchestration Flow (Inside Python FastAPI)
+
+Inside the Python AI microservice, requests are routed to specialized, stateful LangGraph workflows validated by Pydantic contracts:
+
+```mermaid
+flowchart TD
+    Req["FastAPI Router\n(Pydantic Input Validation)"] --> Router{"AI Capability Router"}
+
+    Router -->|"Requirements & Stories"| BA["Backlog Architect Graph\n(Extract Reqs -> Draft Stories -> Add Acceptance Criteria)"]
+    Router -->|"Task Breakdown"| TB["Task Decomposer Graph\n(Analyze Story -> Subtasks -> Complexity/Points)"]
+    Router -->|"Sprint Planning"| SP["Sprint Planner Graph\n(Check Velocity & Capacity -> Recommend Backlog -> Flag Dependencies)"]
+    Router -->|"Risk & Analytics"| RA["Risk Analyst Graph\n(Inspect Blockers & Stale Tasks -> Score Risks -> Mitigation Draft)"]
+    Router -->|"Project Q&A"| QA["RAG Q&A Graph\n(Query Rewrite -> pgvector Retrieval -> Grounded Answer + Citations)"]
+    Router -->|"Sprint Retro"| SR["Retrospective Graph\n(Planned vs Completed -> Bottlenecks -> Action Items Draft)"]
+
+    BA & TB & SP & RA & QA & SR --> Guard["Pydantic Output Guardrail\n(Ensure Strict JSON Schema & Draft Flag)"]
+    Guard --> Resp["Return Typed Draft JSON to ASP.NET Core"]
+```
+
+---
+
+## 5. Key Architectural Boundaries & Design Guarantees
+
+| Layer | Responsibility | Strict Boundary Rule |
+| :--- | :--- | :--- |
+| **React Frontend** | UI, Kanban drag-and-drop, Recharts dashboards, React Hook Form + Zod validation, AI Draft Review UI | Communicates **only** with ASP.NET Core Web API via TanStack Query. |
+| **ASP.NET Core Web API** | Auth (JWT), RBAC, Projects/Epics/Stories/Tasks/Sprints CRUD, Analytics aggregation, AI Draft staging & approval transactions | Owns all business rules, authorization, and PostgreSQL schema migrations via EF Core. |
+| **Python FastAPI Service** | Document chunking/embeddings, LangChain RAG retrieval, LangGraph multi-step agents, LLM API calls | Stateless AI compute service; **never** issues JWTs or writes directly to core Agile tables. |
+| **PostgreSQL + pgvector** | Single database engine hosting relational Agile tables (EF Core) and vector embeddings (`pgvector` scoped by `project_id`) | Ensures transactional consistency for approved AI drafts and project-isolated RAG retrieval. |
+
+If you would like to begin **Milestone 1** (or inspect/scaffold the repository), let me know what milestone you want to work on first and I will follow the pre-implementation inspection workflow before writing any code.
 
 ---
 
@@ -363,6 +537,25 @@ Improved Next Sprint
 The RAG-based project knowledge assistant will be available to retrieve relevant documentation throughout this workflow.
 
 ---
+
+## 🛠️ Technology Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| Frontend | React | User interface |
+| Language | TypeScript | Type-safe frontend development |
+| Styling | Tailwind CSS | Responsive interface design |
+| Backend | ASP.NET Core Web API | Business logic and application APIs |
+| AI service | Python + FastAPI | LLM integration, RAG and agent workflows |
+| Language model | Selected LLM provider | Text understanding and generation |
+| Embeddings | Selected embedding model | Semantic document retrieval |
+| Database | PostgreSQL | Persistent application data |
+| Vector search | pgvector | Embedding storage and similarity search |
+| Authentication | JWT / OAuth | Identity and access control |
+| Version control | Git + GitHub | Source control and collaboration |
+| Deployment | Vercel + Render or equivalent | Application hosting |
+
+Specific libraries and model providers will be selected during implementation.
 
 ## 🧩 Core Modules
 
