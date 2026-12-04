@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "allowJs": true,
+    "checkJs": false,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": [
+    "src/types/ai.ts",
+    "src/pages/ai/*.tsx",
+    "src/components/ai/*.ts",
+    "src/components/ai/*.tsx",
+    "src/services/ai-api.ts",
+    "src/types/knowledge.ts",
+    "src/pages/knowledge/*.tsx",
+    "src/services/knowledge-api.ts",
+    "src/pages/agents/*.tsx",
+    "src/components/agents/*.tsx",
+    "src/services/agents-api.ts"
+  ]
+}
