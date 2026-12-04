@@ -1,0 +1,41 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+appsettings.*.local.json
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Node / Vite
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# .NET
+**/bin/
+**/obj/
+TestResults/
+.vs/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Editors / OS / runtime output
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+artifacts/
+frontend/test-results/
+frontend/playwright-report/
+
